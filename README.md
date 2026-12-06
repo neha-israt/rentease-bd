@@ -118,7 +118,7 @@ Start the app:
 npm run dev
 ```
 
-Open <http://localhost:3000>. The landing page links to login; the login page also shows the demo credentials.
+. The landing page links to login; the login page also shows the demo credentials.
 
 Useful scripts:
 
