@@ -1,0 +1,265 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Self-hosted so the strict font-src 'self' CSP keeps working. */
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-bengali-bengali.woff2") format("woff2");
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8,
+    U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1,
+    U+11DF0-11DF1;
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-bengali-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.font-bangla,
+[lang="bn"] {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Bangla Sangam MN",
+    "SolaimanLipi", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f6f8fb;
+  --foreground: #0b1b33;
+  --surface: #ffffff;
+  --surface-muted: #f3f6fb;
+  --border: #e4eaf4;
+  --chart-grid: #e4eaf4;
+  --chart-axis: #6e8db5;
+  --chart-billed: #c9d6e8;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #e4eaf4;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #e8eef8;
+  --surface: #111c2e;
+  --surface-muted: #16243a;
+  --border: #22344f;
+  --chart-grid: #22344f;
+  --chart-axis: #8196b2;
+  --chart-billed: #334866;
+  --chart-tooltip-bg: #111c2e;
+  --chart-tooltip-border: #2b3f5c;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c9d6e8 transparent;
+}
+
+::selection {
+  background: #d1fae5;
+  color: #064e3b;
+}
+
+@layer components {
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-navy-800;
+  }
+  .field-input {
+    @apply h-10 w-full rounded-lg border border-navy-200 bg-white px-3 text-sm text-navy-900 shadow-sm outline-none transition placeholder:text-navy-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-navy-50;
+  }
+  .field-select {
+    @apply field-input appearance-none pr-9;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236e8db5' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.65rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+  }
+  .field-textarea {
+    @apply field-input h-auto min-h-[80px] py-2.5;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .data-table thead th {
+    @apply whitespace-nowrap border-b border-navy-100 bg-navy-50/60 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-navy-500;
+  }
+  .data-table tbody td {
+    @apply border-b border-navy-100 px-4 py-3.5 align-middle text-navy-700;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-navy-50/40;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Dark theme
+   The app uses a compact set of Tailwind colour utilities. These overrides
+   map them to a dark navy palette without repeating dark: variants on every
+   component. Light mode is untouched.
+   ------------------------------------------------------------------------- */
+.dark * {
+  scrollbar-color: #334866 transparent;
+}
+
+.dark ::selection {
+  background: #065f46;
+  color: #d1fae5;
+}
+
+/* Surfaces */
+.dark .bg-white { background-color: #111c2e; }
+.dark .bg-white\/95 { background-color: rgb(17 28 46 / 0.95); }
+.dark .bg-white\/90 { background-color: rgb(17 28 46 / 0.9); }
+.dark .bg-navy-50 { background-color: #16243a; }
+.dark .bg-navy-50\/60 { background-color: rgb(22 36 58 / 0.6); }
+.dark .bg-navy-50\/50 { background-color: rgb(22 36 58 / 0.5); }
+.dark .bg-navy-50\/40 { background-color: rgb(22 36 58 / 0.4); }
+.dark .bg-navy-100 { background-color: #1c2d46; }
+.dark .bg-navy-200 { background-color: #243852; }
+.dark .bg-navy-950\/45 { background-color: rgb(5 11 20 / 0.65); }
+.dark .bg-navy-950\/40 { background-color: rgb(5 11 20 / 0.6); }
+
+/* Text */
+.dark .text-navy-900 { color: #eef4fb; }
+.dark .text-navy-800 { color: #e1e9f5; }
+.dark .text-navy-700 { color: #cfdaeb; }
+.dark .text-navy-600 { color: #b6c5da; }
+.dark .text-navy-500 { color: #9cb0c9; }
+.dark .text-navy-400 { color: #8196b2; }
+.dark .text-navy-300 { color: #6b7f9c; }
+.dark .text-navy-200 { color: #566b88; }
+
+/* Borders and dividers */
+.dark .border-navy-50 { border-color: #1a2a42; }
+.dark .border-navy-100 { border-color: #22344f; }
+.dark .border-navy-200 { border-color: #2b3f5c; }
+.dark .border-navy-300 { border-color: #3a5275; }
+.dark .divide-navy-50 > :not([hidden]) ~ :not([hidden]) { border-color: #1a2a42; }
+.dark .divide-navy-100 > :not([hidden]) ~ :not([hidden]) { border-color: #22344f; }
+
+/* Brand accents */
+.dark .bg-brand-50 { background-color: rgb(16 185 129 / 0.14); }
+.dark .bg-brand-50\/40 { background-color: rgb(16 185 129 / 0.08); }
+.dark .text-brand-600 { color: #34d399; }
+.dark .text-brand-700 { color: #34d399; }
+.dark .text-brand-800 { color: #6ee7b7; }
+
+/* Status colours */
+.dark .bg-emerald-50 { background-color: rgb(16 185 129 / 0.14); }
+.dark .bg-emerald-100 { background-color: rgb(16 185 129 / 0.2); }
+.dark .text-emerald-700 { color: #6ee7b7; }
+.dark .text-emerald-800 { color: #a7f3d0; }
+.dark .text-emerald-900 { color: #d1fae5; }
+.dark .border-emerald-200 { border-color: rgb(16 185 129 / 0.35); }
+
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.14); }
+.dark .text-amber-700 { color: #fcd34d; }
+.dark .text-amber-800 { color: #fde68a; }
+.dark .text-amber-900 { color: #fef3c7; }
+.dark .border-amber-200 { border-color: rgb(245 158 11 / 0.35); }
+
+.dark .bg-red-50 { background-color: rgb(239 68 68 / 0.14); }
+.dark .text-red-600 { color: #f87171; }
+.dark .text-red-700 { color: #fca5a5; }
+.dark .text-red-900 { color: #fecaca; }
+.dark .border-red-200 { border-color: rgb(239 68 68 / 0.35); }
+
+.dark .bg-sky-50 { background-color: rgb(14 165 233 / 0.14); }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .text-sky-900 { color: #e0f2fe; }
+.dark .border-sky-200 { border-color: rgb(14 165 233 / 0.35); }
+
+.dark .bg-violet-50 { background-color: rgb(139 92 246 / 0.16); }
+.dark .text-violet-600 { color: #c4b5fd; }
+.dark .text-violet-700 { color: #ddd6fe; }
+.dark .border-violet-200 { border-color: rgb(139 92 246 / 0.35); }
+
+/* Hover states */
+.dark .hover\:bg-navy-50:hover { background-color: #16243a; }
+.dark .hover\:bg-navy-50\/60:hover { background-color: rgb(22 36 58 / 0.6); }
+.dark .hover\:bg-navy-100:hover { background-color: #1c2d46; }
+.dark .hover\:bg-red-50:hover { background-color: rgb(239 68 68 / 0.14); }
+.dark .hover\:bg-emerald-100:hover { background-color: rgb(16 185 129 / 0.2); }
+.dark .hover\:text-navy-900:hover { color: #eef4fb; }
+.dark .hover\:text-navy-800:hover { color: #e1e9f5; }
+.dark .hover\:text-navy-700:hover { color: #cfdaeb; }
+.dark .hover\:text-red-700:hover { color: #fca5a5; }
+
+/* Focus rings */
+.dark .focus-visible\:ring-navy-300:focus-visible { --tw-ring-color: #3a5275; }
+.dark .focus-visible\:ring-navy-700:focus-visible { --tw-ring-color: #6e8db5; }
+.dark .focus-visible\:ring-offset-2:focus-visible { --tw-ring-offset-color: #111c2e; }
+
+/* Form controls */
+.dark .field-label { color: #e1e9f5; }
+.dark .field-input {
+  border-color: #2b3f5c;
+  background-color: #0f1a2b;
+  color: #eef4fb;
+}
+.dark .field-input::placeholder { color: #5f7390; }
+.dark .field-input:disabled { background-color: #16243a; }
+.dark .field-select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238ba0ba' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Tables */
+.dark .data-table thead th {
+  border-color: #22344f;
+  background-color: rgb(22 36 58 / 0.6);
+  color: #9cb0c9;
+}
+.dark .data-table tbody td {
+  border-color: #1c2d46;
+  color: #cfdaeb;
+}
+.dark .data-table tbody tr:hover { background-color: rgb(22 36 58 / 0.4); }
+
+/* Printable receipt: always light, even when the app is in dark mode. */
+.receipt-sheet {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.receipt-sheet .receipt-muted { color: #64748b !important; }
+.receipt-sheet .receipt-line { border-color: #e2e8f0 !important; }
+
+@media print {
+  body { background: #ffffff !important; }
+  .no-print { display: none !important; }
+  .receipt-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  @page { margin: 14mm; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
