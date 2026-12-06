@@ -24,6 +24,7 @@ import { OnboardingTour } from "@/components/onboarding/tour";
 import { landlordTourSteps } from "@/components/onboarding/steps";
 import { Badge } from "@/components/ui/badge";
 import { LocaleSwitcher, LocaleSync } from "@/components/i18n/locale-switcher";
+import { LocaleProvider } from "@/components/i18n/locale-context";
 import { cn, initials } from "@/lib/utils";
 import { t, type Locale, type MessageKey } from "@/lib/i18n";
 
@@ -90,7 +91,8 @@ export function DashboardShell({
   );
 
   return (
-    <div lang={locale} className={cn("min-h-screen", locale === "bn" && "font-bangla")}>
+    <LocaleProvider locale={locale}>
+      <div lang={locale} className={cn("min-h-screen", locale === "bn" && "font-bangla")}>
       <LocaleSync locale={locale} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col border-r border-navy-100 bg-white lg:flex">
         <div className="flex h-16 items-center border-b border-navy-100 px-5">
@@ -183,7 +185,8 @@ export function DashboardShell({
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
-      <OnboardingTour steps={landlordTourSteps} userId={userId} showOnMount={showTour} />
-    </div>
+        <OnboardingTour steps={landlordTourSteps(locale)} userId={userId} showOnMount={showTour} />
+      </div>
+    </LocaleProvider>
   );
 }

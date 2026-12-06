@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { monthLabelFor, type Locale } from "@/lib/i18n";
 
 export const DHAKA_TZ = "Asia/Dhaka";
 
@@ -115,4 +116,16 @@ export function monthOptions(count = 15, includeFuture = 1): Array<{ value: stri
     const month = addMonths(base, includeFuture - i);
     return { value: month, label: monthLabel(month) };
   });
+}
+
+/** Locale-aware month options for dashboard filters. */
+export function monthOptionsFor(
+  count: number,
+  locale: Locale,
+  includeFuture = 1,
+): Array<{ value: string; label: string }> {
+  return monthOptions(count, includeFuture).map((option) => ({
+    value: option.value,
+    label: monthLabelFor(option.value, locale),
+  }));
 }

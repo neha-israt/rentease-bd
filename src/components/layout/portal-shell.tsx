@@ -10,6 +10,7 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { OnboardingTour } from "@/components/onboarding/tour";
 import { tenantTourSteps } from "@/components/onboarding/steps";
 import { LocaleSwitcher, LocaleSync } from "@/components/i18n/locale-switcher";
+import { LocaleProvider } from "@/components/i18n/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { cn, initials } from "@/lib/utils";
 import { t, type Locale, type MessageKey } from "@/lib/i18n";
@@ -47,7 +48,8 @@ export function PortalShell({
 }) {
   const pathname = usePathname();
   return (
-    <div lang={locale} className={cn("min-h-screen pb-20 md:pb-0", locale === "bn" && "font-bangla")}>
+    <LocaleProvider locale={locale}>
+      <div lang={locale} className={cn("min-h-screen pb-20 md:pb-0", locale === "bn" && "font-bangla")}>
       <LocaleSync locale={locale} />
       <header className="sticky top-0 z-20 border-b border-navy-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -126,7 +128,8 @@ export function PortalShell({
           })}
         </div>
       </nav>
-      <OnboardingTour steps={tenantTourSteps} userId={userId} showOnMount={showTour} />
-    </div>
+      <OnboardingTour steps={tenantTourSteps(locale)} userId={userId} showOnMount={showTour} />
+      </div>
+    </LocaleProvider>
   );
 }

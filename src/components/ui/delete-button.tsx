@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { apiFetch, errorMessage } from "@/lib/client-api";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/components/i18n/locale-context";
+import { t } from "@/lib/i18n";
 
 export function DeleteButton({
   url,
@@ -19,6 +21,7 @@ export function DeleteButton({
   redirectTo?: string;
   size?: "sm" | "md";
 }) {
+  const locale = useLocale();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

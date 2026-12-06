@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/layout";
+import { useLocale } from "@/components/i18n/locale-context";
+import { t } from "@/lib/i18n";
 
 export function PublishButton({
   billId,
@@ -22,12 +24,13 @@ export function PublishButton({
   label: string;
   size?: "sm" | "md";
 }) {
+  const locale = useLocale();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function publish() {
-    if (!window.confirm("Publish these bills? Tenants will be notified and amounts become immutable.")) return;
+    if (!window.confirm(t(locale, "ld.billAction.publishConfirm"))) return;
     setLoading(true);
     setError("");
     try {
@@ -61,6 +64,7 @@ export function PublishButton({
 }
 
 export function SendReminderButton({ billId }: { billId: string }) {
+  const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [template, setTemplate] = useState("payment_reminder");
@@ -90,26 +94,26 @@ export function SendReminderButton({ billId }: { billId: string }) {
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Send className="h-3.5 w-3.5" /> Send reminder
+        <Send className="h-3.5 w-3.5" /> {t(locale, "ld.billAction.sendReminder")}
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Send a payment reminder" description="In-app notification is always created. Email/SMS are attempted only if configured and enabled.">
+      <Modal open={open} onClose={() => setOpen(false)} title={t(locale, "ld.billAction.reminderTitle")} description={t(locale, "ld.billAction.reminderDesc")}>
         <form onSubmit={send} className="space-y-4">
           {error ? <Alert variant="error">{error}</Alert> : null}
-          {message ? <Alert variant="success">Reminder created. Preview: “{message}”</Alert> : null}
+          {message ? <Alert variant="success">{t(locale, "ld.billAction.reminderCreated", { message })}</Alert> : null}
           <div>
-            <Label htmlFor="reminder-template">Reminder type</Label>
+            <Label htmlFor="reminder-template">{t(locale, "ld.billAction.reminderType")}</Label>
             <Select id="reminder-template" value={template} onChange={(e) => setTemplate(e.target.value)}>
-              <option value="payment_reminder">Monthly payment reminder</option>
-              <option value="due_soon">Upcoming due date</option>
-              <option value="overdue">Overdue notice</option>
+              <option value="payment_reminder">{t(locale, "ld.billAction.monthly")}</option>
+              <option value="due_soon">{t(locale, "ld.billAction.dueSoon")}</option>
+              <option value="overdue">{t(locale, "ld.billAction.overdue")}</option>
             </Select>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Close
+              {t(locale, "ld.close")}
             </Button>
             <Button type="submit" loading={loading}>
-              Send reminder
+              {t(locale, "ld.billAction.sendReminder")}
             </Button>
           </div>
         </form>

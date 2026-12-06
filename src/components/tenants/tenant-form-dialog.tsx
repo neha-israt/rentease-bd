@@ -10,6 +10,8 @@ import { FieldError, Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/layout";
 import { paisaToInput } from "@/lib/money";
 import { todayDhaka } from "@/lib/dates";
+import { useLocale } from "@/components/i18n/locale-context";
+import { t } from "@/lib/i18n";
 
 export type TenantPropertyOption = {
   id: string;
@@ -40,6 +42,7 @@ export function TenantFormDialog({
   defaultPropertyId?: string;
   trigger?: "button" | "menu";
 }) {
+  const locale = useLocale();
   const router = useRouter();
   const editing = Boolean(tenant);
   const initialProperty =
@@ -145,7 +148,7 @@ export function TenantFormDialog({
   if (properties.length === 0) {
     return (
       <Button variant="outline" onClick={() => router.push("/dashboard/properties")}>
-        <Plus className="h-4 w-4" /> Create a property first
+        <Plus className="h-4 w-4" /> {t(locale, "ld.form.createPropertyFirst")}
       </Button>
     );
   }
@@ -158,31 +161,31 @@ export function TenantFormDialog({
         onClick={() => setOpen(true)}
       >
         {editing ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-        {editing ? "Edit" : "Add tenant"}
+        {editing ? t(locale, "ld.edit") : t(locale, "ld.form.addTenant")}
       </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? "Edit tenant" : "Add a tenant"}
-        description="A tenant can share a room. Rent is captured per tenant for accurate bills."
+        title={editing ? t(locale, "ld.form.editTenant") : t(locale, "ld.form.addTenantTitle")}
+        description={t(locale, "ld.form.tenantDesc")}
         className="sm:max-w-xl"
       >
         <form onSubmit={onSubmit} className="space-y-4">
           {error ? <Alert variant="error">{error}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="tenant-name">Full name</Label>
+              <Label htmlFor="tenant-name">{t(locale, "ld.form.fullName")}</Label>
               <Input
                 id="tenant-name"
                 required
                 value={form.fullName}
                 onChange={(e) => set("fullName", e.target.value)}
-                placeholder="Rahim Ahmed"
+                placeholder={t(locale, "ld.form.fullNamePlaceholder")}
               />
               <FieldError>{errors.fullName}</FieldError>
             </div>
             <div>
-              <Label htmlFor="tenant-phone">Phone number</Label>
+              <Label htmlFor="tenant-phone">{t(locale, "ld.form.phone")}</Label>
               <Input
                 id="tenant-phone"
                 inputMode="tel"
@@ -195,7 +198,7 @@ export function TenantFormDialog({
             </div>
           </div>
           <div>
-            <Label htmlFor="tenant-email">Email (needed for portal invitation)</Label>
+            <Label htmlFor="tenant-email">{t(locale, "ld.form.emailInvite")}</Label>
             <Input
               id="tenant-email"
               type="email"
@@ -207,7 +210,7 @@ export function TenantFormDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="tenant-property">Property</Label>
+              <Label htmlFor="tenant-property">{t(locale, "ld.property")}</Label>
               <Select id="tenant-property" value={form.propertyId} onChange={(e) => onPropertyChange(e.target.value)}>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -218,9 +221,9 @@ export function TenantFormDialog({
               <FieldError>{errors.propertyId}</FieldError>
             </div>
             <div>
-              <Label htmlFor="tenant-room">Room / unit</Label>
+              <Label htmlFor="tenant-room">{t(locale, "ld.form.roomUnit")}</Label>
               <Select id="tenant-room" value={form.roomId} onChange={(e) => onRoomChange(e.target.value)} required>
-                {rooms.length === 0 ? <option value="">No rooms — add a room first</option> : null}
+                {rooms.length === 0 ? <option value="">{t(locale, "ld.form.noRooms")}</option> : null}
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
@@ -232,7 +235,7 @@ export function TenantFormDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <Label htmlFor="tenant-rent">Monthly rent (BDT)</Label>
+              <Label htmlFor="tenant-rent">{t(locale, "ld.form.monthlyRent")}</Label>
               <Input
                 id="tenant-rent"
                 inputMode="decimal"
@@ -244,7 +247,7 @@ export function TenantFormDialog({
               <FieldError>{errors.monthlyRent}</FieldError>
             </div>
             <div>
-              <Label htmlFor="tenant-move-in">Move-in date</Label>
+              <Label htmlFor="tenant-move-in">{t(locale, "ld.form.moveInDate")}</Label>
               <Input
                 id="tenant-move-in"
                 type="date"
@@ -255,23 +258,23 @@ export function TenantFormDialog({
               <FieldError>{errors.moveInDate}</FieldError>
             </div>
             <div>
-              <Label htmlFor="tenant-status">Status</Label>
+              <Label htmlFor="tenant-status">{t(locale, "ld.form.status")}</Label>
               <Select id="tenant-status" value={form.status} onChange={(e) => set("status", e.target.value)}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">{t(locale, "ld.active")}</option>
+                <option value="inactive">{t(locale, "ld.inactive")}</option>
               </Select>
               <FieldError>{errors.status}</FieldError>
               <p className="mt-1 text-xs text-navy-400">
-                Inactive tenants keep their history but are excluded from new bills and room occupancy.
+                {t(locale, "ld.form.inactiveNote")}
               </p>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {t(locale, "ld.cancel")}
             </Button>
             <Button type="submit" loading={loading} disabled={rooms.length === 0}>
-              {editing ? "Save changes" : "Add tenant"}
+              {editing ? t(locale, "ld.saveChanges") : t(locale, "ld.form.addTenant")}
             </Button>
           </div>
         </form>

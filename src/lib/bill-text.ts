@@ -10,6 +10,7 @@ type SnapshotExpense = {
 };
 
 export type BillCalculationSnapshot = {
+  generatedAt?: string;
   expenses?: SnapshotExpense[];
   tenantId?: string;
   tenantName?: string;

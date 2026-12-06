@@ -1,9 +1,9 @@
 "use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { BILL_STATUS_LABELS } from "@/components/ui/badge";
 import type { BillStatus } from "@/lib/constants";
-import { formatBDT } from "@/lib/money";
+import { formatBDTFor, billStatusLabel, t, toLocaleDigits } from "@/lib/i18n";
+import { useLocale } from "@/components/i18n/locale-context";
 
 const COLORS: Record<string, string> = {
   paid: "#0e9f6e",
@@ -15,15 +15,20 @@ const COLORS: Record<string, string> = {
 };
 
 export function StatusChart({ data }: { data: Array<{ status: string; count: number; amountPaisa: number }> }) {
+  const locale = useLocale();
   const filtered = data.filter((d) => d.count > 0);
   const chartData = filtered.map((d) => ({
-    name: BILL_STATUS_LABELS[d.status as BillStatus] ?? d.status,
+    name: billStatusLabel(locale, d.status),
     value: d.count,
     amount: d.amountPaisa,
     status: d.status,
   }));
   if (chartData.length === 0) {
-    return <div className="flex h-[220px] items-center justify-center text-sm text-navy-400">No bills for this month.</div>;
+    return (
+      <div className="flex h-[220px] items-center justify-center text-sm text-navy-400">
+        {t(locale, "ld.chart.noBills")}
+      </div>
+    );
   }
   return (
     <div className="grid items-center gap-3 sm:grid-cols-[1fr_1.1fr]">
@@ -37,7 +42,10 @@ export function StatusChart({ data }: { data: Array<{ status: string; count: num
             </Pie>
             <Tooltip
               formatter={(value, name, item) => [
-                `${value} bill${Number(value) === 1 ? "" : "s"} · ${formatBDT(item.payload.amount)}`,
+                t(locale, Number(value) === 1 ? "ld.chart.billCount" : "ld.chart.billCountMany", {
+                  count: toLocaleDigits(Number(value), locale),
+                  amount: formatBDTFor(item.payload.amount, locale),
+                }),
                 name,
               ]}
               contentStyle={{
@@ -61,7 +69,7 @@ export function StatusChart({ data }: { data: Array<{ status: string; count: num
               {d.name}
             </span>
             <span className="font-medium text-navy-800">
-              {d.value} · {formatBDT(d.amount)}
+              {toLocaleDigits(d.value, locale)} · {formatBDTFor(d.amount, locale)}
             </span>
           </li>
         ))}

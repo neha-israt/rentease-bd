@@ -5,8 +5,17 @@ import { requireLandlord } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { listProperties } from "@/lib/services/properties";
 import { listPayments, listSubmissions } from "@/lib/queries/bills";
-import { currentMonth, formatDate, formatDateTime, monthLabel, monthOptions } from "@/lib/dates";
-import { formatBDT } from "@/lib/money";
+import { monthOptionsFor } from "@/lib/dates";
+import {
+  formatBDTFor,
+  formatDateFor,
+  formatDateTimeFor,
+  methodLabel,
+  monthLabelFor,
+  t,
+  toLocaleDigits,
+  type Locale,
+} from "@/lib/i18n";
 import { PageHeader, StatCard, EmptyState, Alert } from "@/components/ui/layout";
 import { Card } from "@/components/ui/card";
 import { PaymentStatusBadge } from "@/components/ui/badge";
@@ -15,21 +24,25 @@ import { LandlordFilters } from "@/components/filters/landlord-filters";
 import { PaymentReviewActions } from "@/components/payments/payment-review-actions";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Payments" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { user } = await requireLandlord();
+  return { title: t(user.locale, "ld.payments.title") };
+}
 
 const TABS = [
-  { value: "pending", label: "Pending verification" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "all", label: "All submissions" },
-];
+  { value: "pending", key: "ld.pendingVerification" },
+  { value: "approved", key: "ld.approved" },
+  { value: "rejected", key: "ld.rejected" },
+  { value: "all", key: "ld.payments.allSubmissions" },
+] as const;
 
 export default async function PaymentsPage({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string; month?: string; property?: string }>;
 }) {
-  const { landlord } = await requireLandlord();
+  const { user, landlord } = await requireLandlord();
+  const locale: Locale = user.locale;
   const params = await searchParams;
   // "all" is an explicit tab; a missing status still defaults to pending.
   const activeTab = params.status ?? "pending";
@@ -58,26 +71,46 @@ export default async function PaymentsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Payments"
-        description="Verify bKash/Nagad TrxIDs and approve or reject tenant submissions. Only approvals update the ledger."
-      />
+      <PageHeader title={t(locale, "ld.payments.title")} description={t(locale, "ld.payments.description")} />
 
       {pending.length > 0 ? (
-        <Alert variant="warning" title={`${pending.length} submission${pending.length === 1 ? "" : "s"} awaiting verification · ${formatBDT(pendingAmount)}`}>
-          Check the transaction in your bKash/Nagad statement before approving. A submitted TrxID is not proof of payment.
+        <Alert
+          variant="warning"
+          title={t(locale, pending.length === 1 ? "ld.payments.alertTitle" : "ld.payments.alertTitleMany", {
+            count: toLocaleDigits(pending.length, locale),
+            amount: formatBDTFor(pendingAmount, locale),
+          })}
+        >
+          {t(locale, "ld.payments.alertBody")}
         </Alert>
       ) : (
-        <Alert variant="success" title="No pending payment approvals">
-          All submitted payments have been reviewed.
+        <Alert variant="success" title={t(locale, "ld.payments.noPendingTitle")}>
+          {t(locale, "ld.payments.noPendingBody")}
         </Alert>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Pending approvals" value={pending.length} tone={pending.length ? "warning" : "default"} />
-        <StatCard label="Pending amount" value={formatBDT(pendingAmount)} tone={pendingAmount ? "warning" : "default"} />
-        <StatCard label="Submissions in view" value={submissions.length} hint={`${formatBDT(filteredAmount)} total`} />
-        <StatCard label="Approved ledger entries" value={payments.length} hint={month ? monthLabel(month) : "All months"} tone="success" />
+        <StatCard
+          label={t(locale, "ld.payments.pendingApprovals")}
+          value={toLocaleDigits(pending.length, locale)}
+          tone={pending.length ? "warning" : "default"}
+        />
+        <StatCard
+          label={t(locale, "ld.payments.pendingAmount")}
+          value={formatBDTFor(pendingAmount, locale)}
+          tone={pendingAmount ? "warning" : "default"}
+        />
+        <StatCard
+          label={t(locale, "ld.payments.submissionsInView")}
+          value={toLocaleDigits(submissions.length, locale)}
+          hint={t(locale, "ld.payments.total", { amount: formatBDTFor(filteredAmount, locale) })}
+        />
+        <StatCard
+          label={t(locale, "ld.payments.approvedEntries")}
+          value={toLocaleDigits(payments.length, locale)}
+          hint={month ? monthLabelFor(month, locale) : t(locale, "ld.allMonths")}
+          tone="success"
+        />
       </div>
 
       <div className="flex flex-wrap gap-1 rounded-xl border border-navy-100 bg-white p-1 shadow-card">
@@ -94,10 +127,10 @@ export default async function PaymentsPage({
                   : "text-navy-500 hover:bg-navy-50 hover:text-navy-900",
               )}
             >
-              {tab.label}
+              {t(locale, tab.key)}
               {tab.value === "pending" && pending.length > 0 ? (
                 <span className="ml-1.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-semibold text-amber-950">
-                  {pending.length}
+                  {toLocaleDigits(pending.length, locale)}
                 </span>
               ) : null}
             </Link>
@@ -108,55 +141,56 @@ export default async function PaymentsPage({
       <LandlordFilters
         basePath="/dashboard/payments"
         month={month}
-        monthOptions={monthOptions(18)}
+        monthOptions={monthOptionsFor(18, locale)}
         allowAllMonths
         propertyId={propertyId}
         propertyOptions={properties.map((p) => ({ value: p.id, label: p.name }))}
         showStatus={false}
         extra={<input type="hidden" name="status" value={activeTab} />}
+        locale={locale}
       />
 
       <Card>
         <TableWrap>
           <thead>
             <tr>
-              <Th>Submitted</Th>
-              <Th>Tenant</Th>
-              <Th>Bill</Th>
-              <Th>Amount</Th>
-              <Th>Method / TrxID</Th>
-              <Th>Payment date</Th>
-              <Th>Proof</Th>
-              <Th>Status</Th>
-              <Th className="text-right">Review</Th>
+              <Th>{t(locale, "ld.submitted")}</Th>
+              <Th>{t(locale, "ld.tenant")}</Th>
+              <Th>{t(locale, "ld.bill")}</Th>
+              <Th>{t(locale, "ld.amount")}</Th>
+              <Th>{t(locale, "ld.methodTrx")}</Th>
+              <Th>{t(locale, "ld.paymentDate")}</Th>
+              <Th>{t(locale, "ld.proof")}</Th>
+              <Th>{t(locale, "ld.status")}</Th>
+              <Th className="text-right">{t(locale, "ld.review")}</Th>
             </tr>
           </thead>
           <tbody>
             {submissions.length === 0 ? (
-              <EmptyRow colSpan={9}>No payment submissions in this view.</EmptyRow>
+              <EmptyRow colSpan={9}>{t(locale, "ld.payments.noSubmissionsView")}</EmptyRow>
             ) : (
               submissions.map((s) => (
                 <tr key={s.id}>
-                  <Td className="whitespace-nowrap text-xs text-navy-500">{formatDateTime(s.created_at)}</Td>
+                  <Td className="whitespace-nowrap text-xs text-navy-500">{formatDateTimeFor(s.created_at, locale)}</Td>
                   <Td>
                     <p className="font-medium text-navy-900">{s.tenant_name}</p>
                     <p className="text-xs text-navy-400">{s.tenant_phone}</p>
                   </Td>
                   <Td>
                     <Link href={`/dashboard/bills/${s.bill_id}`} className="font-medium hover:underline">
-                      {monthLabel(s.bill_month)}
+                      {monthLabelFor(s.bill_month, locale)}
                     </Link>
                     <p className="text-xs text-navy-400">
                       {s.property_name}
                       {s.room_name ? ` · ${s.room_name}` : ""}
                     </p>
                   </Td>
-                  <Td className="whitespace-nowrap font-semibold">{formatBDT(s.amount_paisa)}</Td>
+                  <Td className="whitespace-nowrap font-semibold">{formatBDTFor(s.amount_paisa, locale)}</Td>
                   <Td>
-                    <p className="capitalize">{s.method.replace("_", " ")}</p>
+                    <p>{methodLabel(locale, s.method)}</p>
                     <p className="font-mono text-xs text-navy-500">{s.transaction_id}</p>
                   </Td>
-                  <Td className="whitespace-nowrap text-xs">{formatDate(s.payment_date)}</Td>
+                  <Td className="whitespace-nowrap text-xs">{formatDateFor(s.payment_date, locale)}</Td>
                   <Td>
                     {s.screenshot_path ? (
                       <a
@@ -165,14 +199,14 @@ export default async function PaymentsPage({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
                       >
-                        View <ExternalLink className="h-3 w-3" />
+                        {t(locale, "ld.view")} <ExternalLink className="h-3 w-3" />
                       </a>
                     ) : (
-                      <span className="text-xs text-navy-400">None</span>
+                      <span className="text-xs text-navy-400">{t(locale, "ld.none")}</span>
                     )}
                   </Td>
                   <Td>
-                    <PaymentStatusBadge status={s.status} />
+                    <PaymentStatusBadge status={s.status} locale={locale} />
                     {s.rejection_reason ? <p className="mt-1 max-w-[200px] text-xs text-red-600">{s.rejection_reason}</p> : null}
                   </Td>
                   <Td>
@@ -180,7 +214,7 @@ export default async function PaymentsPage({
                       {s.status === "pending" ? (
                         <PaymentReviewActions submissionId={s.id} />
                       ) : (
-                        <span className="text-xs text-navy-400">{s.reviewed_at ? formatDateTime(s.reviewed_at) : "—"}</span>
+                        <span className="text-xs text-navy-400">{s.reviewed_at ? formatDateTimeFor(s.reviewed_at, locale) : "—"}</span>
                       )}
                     </div>
                   </Td>
@@ -194,45 +228,45 @@ export default async function PaymentsPage({
       <Card>
         <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
           <div>
-            <h3 className="text-base font-semibold text-navy-900">Approved payment ledger</h3>
-            <p className="mt-0.5 text-sm text-navy-500">Immutable entries created only when you approve a submission.</p>
+            <h3 className="text-base font-semibold text-navy-900">{t(locale, "ld.payments.ledger")}</h3>
+            <p className="mt-0.5 text-sm text-navy-500">{t(locale, "ld.payments.ledgerDesc")}</p>
           </div>
           <ShieldCheck className="h-5 w-5 text-brand-600" />
         </div>
         <TableWrap>
           <thead>
             <tr>
-              <Th>Approved</Th>
-              <Th>Tenant</Th>
-              <Th>Bill</Th>
-              <Th>Amount</Th>
-              <Th>Method</Th>
-              <Th>TrxID</Th>
-              <Th>Payment date</Th>
-              <Th>Receipt</Th>
+              <Th>{t(locale, "ld.approved")}</Th>
+              <Th>{t(locale, "ld.tenant")}</Th>
+              <Th>{t(locale, "ld.bill")}</Th>
+              <Th>{t(locale, "ld.amount")}</Th>
+              <Th>{t(locale, "ld.method")}</Th>
+              <Th>{t(locale, "ld.trxId")}</Th>
+              <Th>{t(locale, "ld.paymentDate")}</Th>
+              <Th>{t(locale, "ld.receipt")}</Th>
             </tr>
           </thead>
           <tbody>
             {payments.length === 0 ? (
-              <EmptyRow colSpan={8}>No approved payments for this filter.</EmptyRow>
+              <EmptyRow colSpan={8}>{t(locale, "ld.payments.noApproved")}</EmptyRow>
             ) : (
               payments.map((p) => (
                 <tr key={p.id}>
-                  <Td className="whitespace-nowrap text-xs text-navy-500">{formatDateTime(p.created_at)}</Td>
+                  <Td className="whitespace-nowrap text-xs text-navy-500">{formatDateTimeFor(p.created_at, locale)}</Td>
                   <Td className="font-medium text-navy-900">{p.tenant_name}</Td>
                   <Td>
                     <Link href={`/dashboard/bills/${p.bill_id}`} className="hover:underline">
-                      {monthLabel(p.month)}
+                      {monthLabelFor(p.month, locale)}
                     </Link>
                     <p className="text-xs text-navy-400">{p.property_name}</p>
                   </Td>
-                  <Td className="font-medium text-emerald-700">{formatBDT(p.amount_paisa)}</Td>
-                  <Td className="capitalize">{p.method.replace("_", " ")}</Td>
+                  <Td className="font-medium text-emerald-700">{formatBDTFor(p.amount_paisa, locale)}</Td>
+                  <Td>{methodLabel(locale, p.method)}</Td>
                   <Td className="font-mono text-xs">{p.transaction_id}</Td>
-                  <Td className="whitespace-nowrap text-xs">{formatDate(p.paid_at)}</Td>
+                  <Td className="whitespace-nowrap text-xs">{formatDateFor(p.paid_at, locale)}</Td>
                   <Td>
                     <Link href={`/receipts/${p.id}`} className="font-mono text-xs font-semibold text-brand-700 hover:underline">
-                      {p.receipt_no ?? "View"}
+                      {p.receipt_no ?? t(locale, "ld.view")}
                     </Link>
                   </Td>
                 </tr>
@@ -243,7 +277,7 @@ export default async function PaymentsPage({
       </Card>
 
       {submissions.length === 0 && status === "" ? (
-        <EmptyState title="No submissions" description="Tenants can submit bKash/Nagad TrxIDs from their bill page after activation." />
+        <EmptyState title={t(locale, "ld.payments.emptyTitle")} description={t(locale, "ld.payments.emptyDesc")} />
       ) : null}
     </div>
   );

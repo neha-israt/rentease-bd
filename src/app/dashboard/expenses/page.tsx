@@ -7,26 +7,30 @@ import { listProperties } from "@/lib/services/properties";
 import { eligibleTenants, previousDues } from "@/lib/services/billing";
 import { expensesLocked, listExpenses } from "@/lib/services/expenses";
 import { calculateBills, BillingError } from "@/lib/billing/engine";
-import { currentMonth, monthLabel, monthOptions } from "@/lib/dates";
-import { formatBDT } from "@/lib/money";
+import { currentMonth, monthOptionsFor } from "@/lib/dates";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
+import { categoryLabel, formatBDTFor, monthLabelFor, t, toLocaleDigits, type Locale } from "@/lib/i18n";
 import { PageHeader, StatCard, EmptyState, Alert } from "@/components/ui/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TableWrap, Th, Td, EmptyRow } from "@/components/ui/table";
+import { TableWrap, Th, Td } from "@/components/ui/table";
 import { LandlordFilters } from "@/components/filters/landlord-filters";
 import { ExpenseManager } from "@/components/expenses/expense-manager";
 import { GenerateBillsDialog } from "@/components/bills/generate-bills-dialog";
 import { buttonClasses } from "@/components/ui/button-classes";
 
-export const metadata: Metadata = { title: "Expenses" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { user } = await requireLandlord();
+  return { title: t(user.locale, "ld.expenses.title") };
+}
 
 export default async function ExpensesPage({
   searchParams,
 }: {
   searchParams: Promise<{ property?: string; month?: string }>;
 }) {
-  const { landlord } = await requireLandlord();
+  const { user, landlord } = await requireLandlord();
+  const locale: Locale = user.locale;
   const params = await searchParams;
   const db = getDb();
   const properties = listProperties(db, landlord.id);
@@ -36,14 +40,14 @@ export default async function ExpensesPage({
   if (!propertyId) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Expenses" description="Enter monthly utility and shared expenses per property." />
+        <PageHeader title={t(locale, "ld.expenses.title")} description={t(locale, "ld.expenses.description")} />
         <EmptyState
           icon={<Receipt className="h-10 w-10" />}
-          title="Create a property first"
-          description="Expenses are entered per property and month, then allocated to active tenants."
+          title={t(locale, "ld.expenses.createPropertyFirst")}
+          description={t(locale, "ld.expenses.createPropertyDesc")}
           action={
             <Link href="/dashboard/properties" className={buttonClasses({ size: "sm" })}>
-              Add a property
+              {t(locale, "ld.expenses.addProperty")}
             </Link>
           }
         />
@@ -74,7 +78,7 @@ export default async function ExpensesPage({
         previousDueByTenant: dues,
       });
     } catch (error) {
-      previewError = error instanceof BillingError ? error.message : "Could not calculate preview";
+      previewError = error instanceof BillingError ? t(locale, "ld.expenses.previewError") : t(locale, "ld.expenses.previewError");
     }
   }
   const totalExpenses = expenses.reduce((a, b) => a + b.amount_paisa, 0);
@@ -85,14 +89,14 @@ export default async function ExpensesPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Expenses"
-        description="Enter shared costs for the property. Bills split them equally or by your custom allocation."
+        title={t(locale, "ld.expenses.title")}
+        description={t(locale, "ld.expenses.description2")}
         actions={
           <GenerateBillsDialog
             properties={properties.map((p) => ({ id: p.id, name: p.name }))}
             defaultMonth={month}
             defaultPropertyId={propertyId}
-            label="Generate bills"
+            label={t(locale, "ld.expenses.generateBills")}
           />
         }
       />
@@ -100,21 +104,39 @@ export default async function ExpensesPage({
       <LandlordFilters
         basePath="/dashboard/expenses"
         month={month}
-        monthOptions={monthOptions(15)}
+        monthOptions={monthOptionsFor(15, locale)}
         propertyId={propertyId}
         propertyOptions={properties.map((p) => ({ value: p.id, label: p.name }))}
         showStatus={false}
+        locale={locale}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total expenses" value={formatBDT(totalExpenses)} hint={`${expenses.length} line item${expenses.length === 1 ? "" : "s"}`} icon={<Receipt className="h-4 w-4" />} />
-        <StatCard label="Eligible tenants" value={tenants.length} hint={monthLabel(month)} icon={<Users className="h-4 w-4" />} />
         <StatCard
-          label="Per-tenant utilities"
-          value={tenants.length ? formatBDT(Math.round(totalExpenses / tenants.length)) : "—"}
-          hint="Approximate equal share"
+          label={t(locale, "ld.expenses.total")}
+          value={formatBDTFor(totalExpenses, locale)}
+          hint={t(locale, expenses.length === 1 ? "ld.expenses.lineOne" : "ld.expenses.lineMany", {
+            count: toLocaleDigits(expenses.length, locale),
+          })}
+          icon={<Receipt className="h-4 w-4" />}
         />
-        <StatCard label="Billing status" value={locked ? "Published" : "Open"} hint={locked ? "Expenses locked" : "Safe to edit"} tone={locked ? "warning" : "success"} />
+        <StatCard
+          label={t(locale, "ld.expenses.eligibleTenants")}
+          value={toLocaleDigits(tenants.length, locale)}
+          hint={monthLabelFor(month, locale)}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <StatCard
+          label={t(locale, "ld.expenses.perTenant")}
+          value={tenants.length ? formatBDTFor(Math.round(totalExpenses / tenants.length), locale) : "—"}
+          hint={t(locale, "ld.expenses.approx")}
+        />
+        <StatCard
+          label={t(locale, "ld.expenses.billingStatus")}
+          value={locked ? t(locale, "ld.expenses.published") : t(locale, "ld.expenses.open")}
+          hint={locked ? t(locale, "ld.expenses.lockedHint") : t(locale, "ld.expenses.safe")}
+          tone={locked ? "warning" : "success"}
+        />
       </div>
 
       {previewError ? <Alert variant="error">{previewError}</Alert> : null}
@@ -138,29 +160,27 @@ export default async function ExpensesPage({
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Bill preview for {monthLabel(month)}</CardTitle>
-            <p className="mt-0.5 text-sm text-navy-500">
-              Live preview using current expenses, rent, eligible tenants and previous outstanding balances. Actual bills are created as drafts.
-            </p>
+            <CardTitle>{t(locale, "ld.expenses.previewTitle", { month: monthLabelFor(month, locale) })}</CardTitle>
+            <p className="mt-0.5 text-sm text-navy-500">{t(locale, "ld.expenses.previewDesc")}</p>
           </div>
           <Badge variant="outline">{property.name}</Badge>
         </CardHeader>
         {tenants.length === 0 ? (
           <CardContent>
-            <Alert variant="info">No eligible tenants for this month. Active tenants need a room assignment and a move-in date on or before month end.</Alert>
+            <Alert variant="info">{t(locale, "ld.expenses.noEligible")}</Alert>
           </CardContent>
         ) : (
           <TableWrap>
             <thead>
               <tr>
-                <Th>Tenant</Th>
-                <Th>Room</Th>
-                <Th>Rent</Th>
+                <Th>{t(locale, "ld.tenant")}</Th>
+                <Th>{t(locale, "ld.room")}</Th>
+                <Th>{t(locale, "ld.rent")}</Th>
                 {activeCategories.map((c) => (
-                  <Th key={c.value}>{c.label}</Th>
+                  <Th key={c.value}>{categoryLabel(locale, c.value)}</Th>
                 ))}
-                <Th>Previous due</Th>
-                <Th className="text-right">Estimated total</Th>
+                <Th>{t(locale, "ld.expenses.previousDue")}</Th>
+                <Th className="text-right">{t(locale, "ld.expenses.estimatedTotal")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -168,32 +188,39 @@ export default async function ExpensesPage({
                 <tr key={draft.tenant.id}>
                   <Td className="font-medium text-navy-900">{draft.tenant.name}</Td>
                   <Td className="text-xs text-navy-500">{draft.tenant.roomName ?? "—"}</Td>
-                  <Td className="whitespace-nowrap">{formatBDT(draft.rentPaisa)}</Td>
+                  <Td className="whitespace-nowrap">{formatBDTFor(draft.rentPaisa, locale)}</Td>
                   {activeCategories.map((c) => (
                     <Td key={c.value} className="whitespace-nowrap">
-                      {formatBDT(draft.categoryTotals[c.value])}
+                      {formatBDTFor(draft.categoryTotals[c.value], locale)}
                     </Td>
                   ))}
-                  <Td className="whitespace-nowrap">{draft.previousDuePaisa ? formatBDT(draft.previousDuePaisa) : "—"}</Td>
-                  <Td className="whitespace-nowrap text-right font-semibold text-navy-900">{formatBDT(draft.totalPaisa)}</Td>
+                  <Td className="whitespace-nowrap">
+                    {draft.previousDuePaisa ? formatBDTFor(draft.previousDuePaisa, locale) : "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right font-semibold text-navy-900">
+                    {formatBDTFor(draft.totalPaisa, locale)}
+                  </Td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="bg-navy-50/60">
                 <Td colSpan={2} className="font-semibold text-navy-900">
-                  Totals
+                  {t(locale, "ld.expenses.totals")}
                 </Td>
-                <Td>{formatBDT(preview?.snapshot.totals.rentPaisa ?? 0)}</Td>
+                <Td>{formatBDTFor(preview?.snapshot.totals.rentPaisa ?? 0, locale)}</Td>
                 {activeCategories.map((c) => (
                   <Td key={c.value} className="font-medium">
-                    {formatBDT(
+                    {formatBDTFor(
                       preview?.tenants.reduce((a, t) => a + t.categoryTotals[c.value], 0) ?? 0,
+                      locale,
                     )}
                   </Td>
                 ))}
-                <Td>{formatBDT(preview?.snapshot.totals.previousDuePaisa ?? 0)}</Td>
-                <Td className="text-right font-semibold text-navy-900">{formatBDT(preview?.snapshot.totals.totalPaisa ?? 0)}</Td>
+                <Td>{formatBDTFor(preview?.snapshot.totals.previousDuePaisa ?? 0, locale)}</Td>
+                <Td className="text-right font-semibold text-navy-900">
+                  {formatBDTFor(preview?.snapshot.totals.totalPaisa ?? 0, locale)}
+                </Td>
               </tr>
             </tfoot>
           </TableWrap>

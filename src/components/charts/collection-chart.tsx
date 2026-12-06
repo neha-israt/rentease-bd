@@ -10,8 +10,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatBDT, formatBDTNumber } from "@/lib/money";
+import { formatBDTNumber } from "@/lib/money";
 import { monthShortLabel } from "@/lib/dates";
+import { useLocale } from "@/components/i18n/locale-context";
+import { formatBDTFor, monthLabelFor, t, toLocaleDigits, type Locale } from "@/lib/i18n";
 
 export type CollectionPoint = {
   month: string;
@@ -20,16 +22,20 @@ export type CollectionPoint = {
   expensesPaisa: number;
 };
 
-function currency(value: number) {
-  return formatBDT(Math.round(value * 100));
+function currency(value: number, locale: Locale) {
+  return formatBDTFor(Math.round(value * 100), locale);
 }
 
 export function CollectionChart({ data }: { data: CollectionPoint[] }) {
+  const locale = useLocale();
+  const billed = t(locale, "ld.chart.billed");
+  const collected = t(locale, "ld.chart.collected");
+  const expenses = t(locale, "ld.chart.expenses");
   const chartData = data.map((d) => ({
-    name: monthShortLabel(d.month),
-    Billed: d.billedPaisa / 100,
-    Collected: d.collectedPaisa / 100,
-    Expenses: d.expensesPaisa / 100,
+    name: locale === "bn" ? monthLabelFor(d.month, locale) : monthShortLabel(d.month),
+    [billed]: d.billedPaisa / 100,
+    [collected]: d.collectedPaisa / 100,
+    [expenses]: d.expensesPaisa / 100,
   }));
   return (
     <div className="h-[280px] w-full">
@@ -41,10 +47,10 @@ export function CollectionChart({ data }: { data: CollectionPoint[] }) {
             tick={{ fontSize: 11, fill: "var(--chart-axis)" }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v) => formatBDTNumber(Number(v) * 100)}
+            tickFormatter={(v) => toLocaleDigits(formatBDTNumber(Number(v) * 100), locale)}
           />
           <Tooltip
-            formatter={(value) => currency(Number(value))}
+            formatter={(value) => currency(Number(value), locale)}
             contentStyle={{
               borderRadius: 10,
               border: "1px solid var(--chart-tooltip-border)",
@@ -57,9 +63,9 @@ export function CollectionChart({ data }: { data: CollectionPoint[] }) {
             itemStyle={{ color: "var(--foreground)" }}
           />
           <Legend wrapperStyle={{ fontSize: 11, color: "var(--chart-axis)" }} />
-          <Bar dataKey="Billed" fill="var(--chart-billed)" radius={[4, 4, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="Collected" fill="#0e9f6e" radius={[4, 4, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="Expenses" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey={billed} fill="var(--chart-billed)" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey={collected} fill="#0e9f6e" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey={expenses} fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

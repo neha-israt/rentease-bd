@@ -10,7 +10,9 @@ import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/inpu
 import { Alert } from "@/components/ui/layout";
 import { Badge } from "@/components/ui/badge";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/constants";
-import { formatBDT, parseBDT, paisaToInput, splitEqually } from "@/lib/money";
+import { parseBDT, paisaToInput, splitEqually } from "@/lib/money";
+import { useLocale } from "@/components/i18n/locale-context";
+import { categoryLabel, formatBDTFor, t } from "@/lib/i18n";
 
 export type ExpenseItem = {
   id: string;
@@ -23,11 +25,6 @@ export type ExpenseItem = {
 };
 
 type TenantLite = { id: string; name: string; roomName: string | null };
-
-const CATEGORY_LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.value, c.label])) as Record<
-  ExpenseCategory,
-  string
->;
 
 export function ExpenseManager({
   propertyId,
@@ -42,6 +39,7 @@ export function ExpenseManager({
   tenants: TenantLite[];
   locked: boolean;
 }) {
+  const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ExpenseItem | null>(null);
@@ -140,7 +138,7 @@ export function ExpenseManager({
   }
 
   async function onDelete(expense: ExpenseItem) {
-    if (!window.confirm(`Delete this ${CATEGORY_LABEL[expense.category]} expense?`)) return;
+    if (!window.confirm(t(locale, "ld.expense.deleteConfirm", { category: categoryLabel(locale, expense.category) }))) return;
     setDeleting(expense.id);
     setError("");
     try {
@@ -157,27 +155,27 @@ export function ExpenseManager({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">Monthly expenses</h2>
+          <h2 className="text-base font-semibold text-navy-900">{t(locale, "ld.expense.title")}</h2>
           <p className="text-sm text-navy-500">
-            {tenants.length} eligible tenant{tenants.length === 1 ? "" : "s"} for this month.
+            {t(locale, tenants.length === 1 ? "ld.expense.eligible" : "ld.expense.eligibleMany", { count: tenants.length })}
           </p>
         </div>
         <Button onClick={openCreate} disabled={locked || tenants.length === 0}>
-          <Plus className="h-4 w-4" /> Add expense
+          <Plus className="h-4 w-4" /> {t(locale, "ld.expense.add")}
         </Button>
       </div>
 
       {locked ? (
-        <Alert variant="warning" title="Expenses are locked">
-          Bills for this property and month have been published. Editing expenses now would break historical bill accuracy, so this month is read-only.
+        <Alert variant="warning" title={t(locale, "ld.expense.lockedTitle")}>
+          {t(locale, "ld.expense.lockedBody")}
         </Alert>
       ) : null}
       {error && !open ? <Alert variant="error">{error}</Alert> : null}
 
       {expenses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-navy-200 bg-white px-6 py-10 text-center">
-          <p className="text-sm font-semibold text-navy-800">No expenses entered</p>
-          <p className="mt-1 text-sm text-navy-400">Add electricity, water, Wi-Fi, maid service or other shared costs.</p>
+          <p className="text-sm font-semibold text-navy-800">{t(locale, "ld.expense.emptyTitle")}</p>
+          <p className="mt-1 text-sm text-navy-400">{t(locale, "ld.expense.emptyDesc")}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-card">
@@ -185,41 +183,41 @@ export function ExpenseManager({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Amount</th>
-                  <th>Split method</th>
-                  <th>Allocation</th>
-                  <th className="text-right">Actions</th>
+                  <th>{t(locale, "ld.expense.category")}</th>
+                  <th>{t(locale, "ld.amount")}</th>
+                  <th>{t(locale, "ld.expense.splitMethod")}</th>
+                  <th>{t(locale, "ld.expense.allocation")}</th>
+                  <th className="text-right">{t(locale, "ld.actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {expenses.map((expense) => (
                   <tr key={expense.id}>
                     <td>
-                      <p className="font-medium text-navy-900">{expense.label || CATEGORY_LABEL[expense.category]}</p>
-                      <p className="text-xs text-navy-400">{CATEGORY_LABEL[expense.category]}</p>
+                      <p className="font-medium text-navy-900">{expense.label || categoryLabel(locale, expense.category)}</p>
+                      <p className="text-xs text-navy-400">{categoryLabel(locale, expense.category)}</p>
                       {expense.notes ? <p className="mt-1 max-w-xs text-xs text-navy-400">{expense.notes}</p> : null}
                     </td>
-                    <td className="whitespace-nowrap font-medium">{formatBDT(expense.amount_paisa)}</td>
+                    <td className="whitespace-nowrap font-medium">{formatBDTFor(expense.amount_paisa, locale)}</td>
                     <td>
                       <Badge variant={expense.allocation_method === "equal" ? "info" : "purple"}>
-                        {expense.allocation_method === "equal" ? "Equal split" : "Custom"}
+                        {expense.allocation_method === "equal" ? t(locale, "ld.expense.equal") : t(locale, "ld.expense.custom")}
                       </Badge>
                     </td>
                     <td className="max-w-[280px] text-xs text-navy-500">
                       {expense.allocation_method === "equal"
-                        ? `Split equally among ${tenants.length} eligible tenant${tenants.length === 1 ? "" : "s"}`
+                        ? t(locale, tenants.length === 1 ? "ld.expense.splitAmong" : "ld.expense.splitAmongMany", { count: tenants.length })
                         : expense.allocations
                             .map((a) => {
-                              const tenant = tenants.find((t) => t.id === a.tenant_id);
-                              return `${tenant?.name ?? "Tenant"}: ${formatBDT(a.amount_paisa)}`;
+                              const tenant = tenants.find((x) => x.id === a.tenant_id);
+                              return `${tenant?.name ?? t(locale, "ld.tenant")}: ${formatBDTFor(a.amount_paisa, locale)}`;
                             })
-                            .join(" · ") || "No allocations"}
+                            .join(" · ") || t(locale, "ld.expense.noAllocations")}
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => openEdit(expense)} disabled={locked}>
-                          <Pencil className="h-4 w-4" /> Edit
+                          <Pencil className="h-4 w-4" /> {t(locale, "ld.edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -244,15 +242,15 @@ export function ExpenseManager({
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? "Edit expense" : "Add a monthly expense"}
-        description="Shared expenses are allocated to eligible tenants when bills are generated."
+        title={editing ? t(locale, "ld.expense.edit") : t(locale, "ld.expense.addTitle")}
+        description={t(locale, "ld.expense.modalDesc")}
         className="sm:max-w-xl"
       >
         <form onSubmit={onSubmit} className="space-y-4">
           {error ? <Alert variant="error">{error}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="expense-category">Category</Label>
+              <Label htmlFor="expense-category">{t(locale, "ld.expense.category")}</Label>
               <Select
                 id="expense-category"
                 value={form.category}
@@ -260,13 +258,13 @@ export function ExpenseManager({
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.label}
+                    {categoryLabel(locale, c.value)}
                   </option>
                 ))}
               </Select>
             </div>
             <div>
-              <Label htmlFor="expense-amount">Amount (BDT)</Label>
+              <Label htmlFor="expense-amount">{t(locale, "ld.expense.amount")}</Label>
               <Input
                 id="expense-amount"
                 inputMode="decimal"
@@ -279,16 +277,16 @@ export function ExpenseManager({
             </div>
           </div>
           <div>
-            <Label htmlFor="expense-label">Label (optional)</Label>
+            <Label htmlFor="expense-label">{t(locale, "ld.expense.label")}</Label>
             <Input
               id="expense-label"
               value={form.label}
               onChange={(e) => setForm({ ...form, label: e.target.value })}
-              placeholder="Electricity bill — November"
+              placeholder={t(locale, "ld.expense.labelPlaceholder")}
             />
           </div>
           <div>
-            <Label>Allocation method</Label>
+            <Label>{t(locale, "ld.expense.method")}</Label>
             <div className="grid grid-cols-2 gap-2">
               {(["equal", "custom"] as const).map((method) => (
                 <button
@@ -301,9 +299,9 @@ export function ExpenseManager({
                       : "border-navy-200 bg-white text-navy-600 hover:bg-navy-50"
                   }`}
                 >
-                  <span className="block font-medium">{method === "equal" ? "Equal split" : "Custom allocation"}</span>
+                  <span className="block font-medium">{method === "equal" ? t(locale, "ld.expense.equal") : t(locale, "ld.expense.custom")}</span>
                   <span className="mt-0.5 block text-xs opacity-80">
-                    {method === "equal" ? "Divide equally among eligible tenants" : "Set each tenant's share manually"}
+                    {method === "equal" ? t(locale, "ld.expense.equalDesc") : t(locale, "ld.expense.customDesc")}
                   </span>
                 </button>
               ))}
@@ -313,9 +311,9 @@ export function ExpenseManager({
           {form.allocationMethod === "custom" ? (
             <div className="rounded-xl border border-navy-100 bg-navy-50/40 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-navy-700">Custom shares (BDT)</p>
+                <p className="text-xs font-medium text-navy-700">{t(locale, "ld.expense.customShares")}</p>
                 <button type="button" onClick={fillEqual} className="text-xs font-medium text-brand-700 hover:underline">
-                  Fill equal amounts
+                  {t(locale, "ld.expense.fillEqual")}
                 </button>
               </div>
               <div className="space-y-2">
@@ -336,9 +334,9 @@ export function ExpenseManager({
                 ))}
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-navy-100 pt-2 text-xs">
-                <span className="text-navy-500">Allocated {formatBDT(allocationTotal)}</span>
+                <span className="text-navy-500">{t(locale, "ld.expense.allocated", { amount: formatBDTFor(allocationTotal, locale) })}</span>
                 <span className={remaining === 0 ? "font-medium text-emerald-700" : "font-medium text-amber-700"}>
-                  {remaining === 0 ? "Matches expense total" : `${remaining > 0 ? "Remaining" : "Over by"} ${formatBDT(Math.abs(remaining))}`}
+                  {remaining === 0 ? t(locale, "ld.expense.matches") : t(locale, remaining > 0 ? "ld.expense.remaining" : "ld.expense.over", { amount: formatBDTFor(Math.abs(remaining), locale) })}
                 </span>
               </div>
               <FieldError>{errors.allocations}</FieldError>
@@ -346,13 +344,17 @@ export function ExpenseManager({
           ) : (
             <p className="rounded-xl border border-navy-100 bg-navy-50/40 p-3 text-xs text-navy-500">
               {amountPaisa > 0 && tenants.length > 0
-                ? `${formatBDT(amountPaisa)} ÷ ${tenants.length} tenants = about ${formatBDT(Math.floor(amountPaisa / tenants.length))} each. Exact paisa remainders are distributed automatically.`
-                : "Enter an amount to preview the split."}
+                ? t(locale, "ld.expense.splitPreview", {
+                    amount: formatBDTFor(amountPaisa, locale),
+                    count: tenants.length,
+                    each: formatBDTFor(Math.floor(amountPaisa / tenants.length), locale),
+                  })
+                : t(locale, "ld.expense.enterAmount")}
             </p>
           )}
 
           <div>
-            <Label htmlFor="expense-notes">Notes (optional)</Label>
+            <Label htmlFor="expense-notes">{t(locale, "ld.expense.notes")}</Label>
             <Textarea
               id="expense-notes"
               value={form.notes}
@@ -361,10 +363,10 @@ export function ExpenseManager({
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {t(locale, "ld.cancel")}
             </Button>
             <Button type="submit" loading={loading} disabled={form.allocationMethod === "custom" && remaining !== 0}>
-              {editing ? "Save expense" : "Add expense"}
+              {editing ? t(locale, "ld.expense.save") : t(locale, "ld.expense.add")}
             </Button>
           </div>
         </form>
@@ -372,7 +374,7 @@ export function ExpenseManager({
 
       {locked ? (
         <p className="flex items-center gap-1 text-xs text-navy-400">
-          <Lock className="h-3 w-3" /> Expenses for published months are read-only by design.
+          <Lock className="h-3 w-3" /> {t(locale, "ld.expense.readOnly")}
         </p>
       ) : null}
     </div>

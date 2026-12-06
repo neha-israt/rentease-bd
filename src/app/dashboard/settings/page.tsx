@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Clock, Mail, MessageCircle, Palette, ShieldCheck, Smartphone, XCircle } from "lucide-react";
+import { CheckCircle2, Mail, MessageCircle, Palette, ShieldCheck, Smartphone, XCircle } from "lucide-react";
 import { requireLandlord } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { getSettings } from "@/lib/services/billing";
@@ -128,31 +128,6 @@ export default async function SettingsPage() {
         }}
         locale={locale}
       />
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t(locale, "settings.jobs")}</CardTitle>
-            <p className="mt-0.5 text-sm text-navy-500">{t(locale, "settings.jobsDesc")}</p>
-          </div>
-          <Clock className="h-4 w-4 text-navy-400" />
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-navy-600">
-          <div className="rounded-xl border border-navy-100 bg-navy-50/50 p-3">
-            <p className="font-medium text-navy-800">{t(locale, "settings.monthlyJob")}</p>
-            <p className="mt-1 font-mono text-xs text-navy-500">GET /api/cron/monthly-bills</p>
-            <p className="mt-1 text-xs text-navy-500">{t(locale, "settings.monthlyJobDesc")}</p>
-          </div>
-          <div className="rounded-xl border border-navy-100 bg-navy-50/50 p-3">
-            <p className="font-medium text-navy-800">{t(locale, "settings.reminderJob")}</p>
-            <p className="mt-1 font-mono text-xs text-navy-500">GET /api/cron/reminders</p>
-            <p className="mt-1 text-xs text-navy-500">{t(locale, "settings.reminderJobDesc")}</p>
-          </div>
-          <p className="text-xs text-navy-400">
-            {t(locale, "settings.jobsNote")}
-          </p>
-        </CardContent>
-      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

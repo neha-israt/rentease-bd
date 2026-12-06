@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { BillStatus, PaymentStatus } from "@/lib/constants";
-import { billStatusLabel, paymentStatusLabel, type Locale } from "@/lib/i18n";
+import { billStatusLabel, paymentStatusLabel, t, type Locale } from "@/lib/i18n";
 
 type Variant = "neutral" | "success" | "warning" | "danger" | "info" | "purple" | "outline";
 
@@ -80,6 +80,6 @@ export function PaymentStatusBadge({
   return <Badge variant="warning">{paymentStatusLabel(locale, status)}</Badge>;
 }
 
-export function DemoBadge() {
-  return <Badge variant="purple">Demo</Badge>;
+export function DemoBadge({ locale = "en" }: { locale?: Locale }) {
+  return <Badge variant="purple">{t(locale, "ld.demo")}</Badge>;
 }

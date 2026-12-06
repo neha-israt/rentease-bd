@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/layout";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
-import { formatBDT, paisaToInput } from "@/lib/money";
+import { paisaToInput } from "@/lib/money";
+import { useLocale } from "@/components/i18n/locale-context";
+import { formatBDTFor, methodLabel, t } from "@/lib/i18n";
 
 export function RecordPaymentForm({
   billId,
@@ -22,6 +24,7 @@ export function RecordPaymentForm({
   defaultAmountPaisa: number;
   today: string;
 }) {
+  const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -69,16 +72,16 @@ export function RecordPaymentForm({
 
   if (recorded) {
     return (
-      <Alert variant="success" title={`Payment recorded · ${recorded.receiptNo}`}>
+      <Alert variant="success" title={t(locale, "ld.record.recorded", { receipt: recorded.receiptNo })}>
         <p>
-          The ledger and the bill balance are updated. Give the tenant their receipt or let them open it from their portal.
+          {t(locale, "ld.record.recordedDesc")}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/receipts/${recorded.paymentId}`} className="inline-flex items-center gap-1 text-sm font-semibold underline">
-            <ReceiptText className="h-4 w-4" /> View / print receipt
+            <ReceiptText className="h-4 w-4" /> {t(locale, "ld.record.viewReceipt")}
           </Link>
           <button type="button" className="text-sm underline" onClick={() => setRecorded(null)}>
-            Record another
+            {t(locale, "ld.record.another")}
           </button>
         </div>
       </Alert>
@@ -89,22 +92,21 @@ export function RecordPaymentForm({
     <div className="space-y-3">
       {!open ? (
         <Button onClick={() => setOpen(true)} variant="outline">
-          <Banknote className="h-4 w-4" /> Record payment received
+          <Banknote className="h-4 w-4" /> {t(locale, "ld.record.button")}
         </Button>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-navy-100 bg-navy-50/40 p-4">
           <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              Use this for cash or money received outside the portal. It is recorded as an approved payment immediately
-              and creates an immutable receipt. Only record money you have actually received.
+              {t(locale, "ld.record.info")}
             </p>
           </div>
           {error ? <Alert variant="error">{error}</Alert> : null}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="record-method">Payment method</Label>
+              <Label htmlFor="record-method">{t(locale, "ld.record.method")}</Label>
               <Select
                 id="record-method"
                 value={form.method}
@@ -112,14 +114,14 @@ export function RecordPaymentForm({
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m.value} value={m.value}>
-                    {m.label}
+                    {methodLabel(locale, m.value)}
                   </option>
                 ))}
               </Select>
               <FieldError>{errors.method}</FieldError>
             </div>
             <div>
-              <Label htmlFor="record-amount">Amount (BDT)</Label>
+              <Label htmlFor="record-amount">{t(locale, "ld.record.amount")}</Label>
               <Input
                 id="record-amount"
                 inputMode="decimal"
@@ -128,25 +130,25 @@ export function RecordPaymentForm({
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
               />
               <FieldError>{errors.amount}</FieldError>
-              <p className="mt-1 text-xs text-navy-400">Available: {formatBDT(availablePaisa)}</p>
+              <p className="mt-1 text-xs text-navy-400">{t(locale, "ld.record.available", { amount: formatBDTFor(availablePaisa, locale) })}</p>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="record-ref">Reference / TrxID (optional)</Label>
+              <Label htmlFor="record-ref">{t(locale, "ld.record.ref")}</Label>
               <Input
                 id="record-ref"
                 value={form.transactionId}
                 onChange={(e) => setForm({ ...form, transactionId: e.target.value })}
-                placeholder="e.g. cash, bank slip no."
+                placeholder={t(locale, "ld.record.refPlaceholder")}
                 className="font-mono"
               />
               <FieldError>{errors.transactionId}</FieldError>
-              <p className="mt-1 text-xs text-navy-400">Leave blank to generate an internal reference.</p>
+              <p className="mt-1 text-xs text-navy-400">{t(locale, "ld.record.refHint")}</p>
             </div>
             <div>
-              <Label htmlFor="record-date">Payment date</Label>
+              <Label htmlFor="record-date">{t(locale, "ld.record.date")}</Label>
               <Input
                 id="record-date"
                 type="date"
@@ -161,10 +163,10 @@ export function RecordPaymentForm({
 
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {t(locale, "ld.cancel")}
             </Button>
             <Button type="submit" loading={loading}>
-              Record payment &amp; create receipt
+              {t(locale, "ld.record.submit")}
             </Button>
           </div>
         </form>

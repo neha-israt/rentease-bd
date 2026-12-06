@@ -1,5 +1,6 @@
 import { Select } from "@/components/ui/input";
 import { buttonClasses } from "@/components/ui/button-classes";
+import { t, type Locale } from "@/lib/i18n";
 import Link from "next/link";
 
 export type FilterOption = { value: string; label: string };
@@ -17,8 +18,9 @@ export function LandlordFilters({
   showProperty = true,
   allowAllMonths = false,
   search,
-  searchPlaceholder = "Search…",
+  searchPlaceholder,
   extra,
+  locale = "en",
 }: {
   basePath: string;
   month?: string;
@@ -34,16 +36,17 @@ export function LandlordFilters({
   search?: string;
   searchPlaceholder?: string;
   extra?: React.ReactNode;
+  locale?: Locale;
 }) {
   return (
     <form method="get" action={basePath} className="flex flex-wrap items-end gap-2">
       {showMonth && monthOptions ? (
         <div>
           <label htmlFor="filter-month" className="mb-1 block text-xs font-medium text-navy-500">
-            Month
+            {t(locale, "ld.filter.month")}
           </label>
           <Select id="filter-month" name="month" defaultValue={month} className="h-9 min-w-[150px] text-xs">
-            {allowAllMonths ? <option value="">All months</option> : null}
+            {allowAllMonths ? <option value="">{t(locale, "ld.filter.allMonths")}</option> : null}
             {monthOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -55,10 +58,10 @@ export function LandlordFilters({
       {showProperty && propertyOptions ? (
         <div>
           <label htmlFor="filter-property" className="mb-1 block text-xs font-medium text-navy-500">
-            Property
+            {t(locale, "ld.filter.property")}
           </label>
           <Select id="filter-property" name="property" defaultValue={propertyId ?? ""} className="h-9 min-w-[160px] text-xs">
-            <option value="">All properties</option>
+            <option value="">{t(locale, "ld.filter.allProperties")}</option>
             {propertyOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -70,10 +73,10 @@ export function LandlordFilters({
       {showStatus && statusOptions ? (
         <div>
           <label htmlFor="filter-status" className="mb-1 block text-xs font-medium text-navy-500">
-            Status
+            {t(locale, "ld.filter.status")}
           </label>
           <Select id="filter-status" name="status" defaultValue={status ?? ""} className="h-9 min-w-[140px] text-xs">
-            <option value="">All statuses</option>
+            <option value="">{t(locale, "ld.filter.allStatuses")}</option>
             {statusOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -85,7 +88,7 @@ export function LandlordFilters({
       {search !== undefined ? (
         <div>
           <label htmlFor="filter-search" className="mb-1 block text-xs font-medium text-navy-500">
-            Search
+            {t(locale, "ld.filter.search")}
           </label>
           <input
             id="filter-search"
@@ -98,10 +101,10 @@ export function LandlordFilters({
       ) : null}
       {extra}
       <button type="submit" className={buttonClasses({ variant: "outline", size: "sm" })}>
-        Apply filters
+        {t(locale, "ld.filter.apply")}
       </button>
       <Link href={basePath} className="pb-2 text-xs text-navy-400 hover:text-navy-700">
-        Reset
+        {t(locale, "ld.filter.reset")}
       </Link>
     </form>
   );

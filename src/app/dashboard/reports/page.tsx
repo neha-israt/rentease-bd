@@ -6,28 +6,26 @@ import { getDb } from "@/lib/db";
 import { listProperties } from "@/lib/services/properties";
 import { propertyReport, reportTotals } from "@/lib/queries/reports";
 import { paymentMethodTotals } from "@/lib/queries/dashboard";
-import { currentMonth, monthLabel, monthOptions } from "@/lib/dates";
-import { formatBDT } from "@/lib/money";
+import { currentMonth, monthOptionsFor } from "@/lib/dates";
+import { formatBDTFor, methodLabel, monthLabelFor, t, toLocaleDigits, type Locale } from "@/lib/i18n";
 import { PageHeader, StatCard, EmptyState } from "@/components/ui/layout";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableWrap, Th, Td, EmptyRow } from "@/components/ui/table";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { LandlordFilters } from "@/components/filters/landlord-filters";
-import { PAYMENT_METHODS } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Reports" };
-
-const METHOD_LABELS = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label])) as Record<
-  string,
-  string
->;
+export async function generateMetadata(): Promise<Metadata> {
+  const { user } = await requireLandlord();
+  return { title: t(user.locale, "ld.reports.title") };
+}
 
 export default async function ReportsPage({
   searchParams,
 }: {
   searchParams: Promise<{ month?: string; property?: string }>;
 }) {
-  const { landlord } = await requireLandlord();
+  const { user, landlord } = await requireLandlord();
+  const locale: Locale = user.locale;
   const params = await searchParams;
   const month = params.month || currentMonth();
   const propertyId = params.property || undefined;
@@ -45,15 +43,15 @@ export default async function ReportsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports"
-        description="Monthly collection performance per property, with a CSV export of bills and every approved payment."
+        title={t(locale, "ld.reports.title")}
+        description={t(locale, "ld.reports.description")}
         actions={
           <Link
             href={`/api/reports/export?${exportQuery.toString()}`}
             className={buttonClasses({ size: "sm" })}
             prefetch={false}
           >
-            <Download className="h-4 w-4" /> Export CSV
+            <Download className="h-4 w-4" /> {t(locale, "ld.reports.export")}
           </Link>
         }
       />
@@ -61,36 +59,39 @@ export default async function ReportsPage({
       <LandlordFilters
         basePath="/dashboard/reports"
         month={month}
-        monthOptions={monthOptions(18)}
+        monthOptions={monthOptionsFor(18, locale)}
         propertyId={propertyId}
         propertyOptions={properties.map((p) => ({ value: p.id, label: p.name }))}
         showStatus={false}
+        locale={locale}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Expected"
-          value={formatBDT(totals.expectedPaisa)}
-          hint={`${totals.billedTenants} billed tenant${totals.billedTenants === 1 ? "" : "s"}`}
+          label={t(locale, "ld.reports.expected")}
+          value={formatBDTFor(totals.expectedPaisa, locale)}
+          hint={t(locale, totals.billedTenants === 1 ? "ld.reports.billedTenants" : "ld.reports.billedTenantsMany", {
+            count: toLocaleDigits(totals.billedTenants, locale),
+          })}
           icon={<Receipt className="h-4 w-4" />}
         />
         <StatCard
-          label="Collected"
-          value={formatBDT(totals.collectedPaisa)}
-          hint={`${collectionRate}% collection rate`}
+          label={t(locale, "ld.reports.collected")}
+          value={formatBDTFor(totals.collectedPaisa, locale)}
+          hint={t(locale, "ld.reports.collectionRate", { percent: toLocaleDigits(collectionRate, locale) })}
           tone="success"
           icon={<Wallet className="h-4 w-4" />}
         />
         <StatCard
-          label="Outstanding"
-          value={formatBDT(totals.outstandingPaisa)}
-          hint="Published bills still unpaid"
+          label={t(locale, "ld.outstanding")}
+          value={formatBDTFor(totals.outstandingPaisa, locale)}
+          hint={t(locale, "ld.reports.outstandingHint")}
           tone={totals.outstandingPaisa > 0 ? "warning" : "default"}
         />
         <StatCard
-          label="Utility expenses"
-          value={formatBDT(totals.utilityPaisa)}
-          hint={monthLabel(month)}
+          label={t(locale, "ld.reports.utility")}
+          value={formatBDTFor(totals.utilityPaisa, locale)}
+          hint={monthLabelFor(month, locale)}
           icon={<BarChart3 className="h-4 w-4" />}
         />
       </div>
@@ -98,11 +99,11 @@ export default async function ReportsPage({
       {rows.length === 0 ? (
         <EmptyState
           icon={<BarChart3 className="h-10 w-10" />}
-          title="No properties to report on"
-          description="Create a property and generate bills to see monthly reporting."
+          title={t(locale, "ld.reports.emptyTitle")}
+          description={t(locale, "ld.reports.emptyDesc")}
           action={
             <Link href="/dashboard/properties" className={buttonClasses({ size: "sm" })}>
-              Go to properties
+              {t(locale, "ld.reports.goToProperties")}
             </Link>
           }
         />
@@ -110,23 +111,21 @@ export default async function ReportsPage({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Property performance · {monthLabel(month)}</CardTitle>
-              <p className="mt-0.5 text-sm text-navy-500">
-                Only published bills are included. Pending verification is shown separately.
-              </p>
+              <CardTitle>{t(locale, "ld.reports.performance", { month: monthLabelFor(month, locale) })}</CardTitle>
+              <p className="mt-0.5 text-sm text-navy-500">{t(locale, "ld.reports.performanceDesc")}</p>
             </div>
           </CardHeader>
           <TableWrap>
             <thead>
               <tr>
-                <Th>Property</Th>
-                <Th>Tenants</Th>
-                <Th>Expected</Th>
-                <Th>Collected</Th>
-                <Th>Outstanding</Th>
-                <Th>Pending</Th>
-                <Th>Utilities</Th>
-                <Th className="text-right">Collection</Th>
+                <Th>{t(locale, "ld.property")}</Th>
+                <Th>{t(locale, "ld.tenants")}</Th>
+                <Th>{t(locale, "ld.reports.expected")}</Th>
+                <Th>{t(locale, "ld.reports.collected")}</Th>
+                <Th>{t(locale, "ld.outstanding")}</Th>
+                <Th>{t(locale, "ld.reports.pending")}</Th>
+                <Th>{t(locale, "ld.reports.utilities")}</Th>
+                <Th className="text-right">{t(locale, "ld.reports.collection")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -144,16 +143,16 @@ export default async function ReportsPage({
                         {row.property_name}
                       </Link>
                     </Td>
-                    <Td>{row.billed_tenants}</Td>
-                    <Td className="whitespace-nowrap">{formatBDT(row.expected_paisa)}</Td>
-                    <Td className="whitespace-nowrap text-emerald-700">{formatBDT(row.collected_paisa)}</Td>
+                    <Td>{toLocaleDigits(row.billed_tenants, locale)}</Td>
+                    <Td className="whitespace-nowrap">{formatBDTFor(row.expected_paisa, locale)}</Td>
+                    <Td className="whitespace-nowrap text-emerald-700">{formatBDTFor(row.collected_paisa, locale)}</Td>
                     <Td className={`whitespace-nowrap ${row.outstanding_paisa > 0 ? "font-medium text-amber-700" : ""}`}>
-                      {formatBDT(row.outstanding_paisa)}
+                      {formatBDTFor(row.outstanding_paisa, locale)}
                     </Td>
                     <Td className="whitespace-nowrap text-violet-700">
-                      {row.pending_paisa ? formatBDT(row.pending_paisa) : "—"}
+                      {row.pending_paisa ? formatBDTFor(row.pending_paisa, locale) : "—"}
                     </Td>
-                    <Td className="whitespace-nowrap">{formatBDT(row.utility_paisa)}</Td>
+                    <Td className="whitespace-nowrap">{formatBDTFor(row.utility_paisa, locale)}</Td>
                     <Td className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <div className="h-1.5 w-16 overflow-hidden rounded-full bg-navy-100">
@@ -162,7 +161,9 @@ export default async function ReportsPage({
                             style={{ width: `${Math.min(100, rate)}%` }}
                           />
                         </div>
-                        <span className="w-9 text-right text-xs font-medium text-navy-700">{rate}%</span>
+                        <span className="w-9 text-right text-xs font-medium text-navy-700">
+                          {toLocaleDigits(rate, locale)}%
+                        </span>
                       </div>
                     </Td>
                   </tr>
@@ -171,16 +172,16 @@ export default async function ReportsPage({
             </tbody>
             <tfoot>
               <tr className="bg-navy-50/60">
-                <Td className="font-semibold text-navy-900">All properties</Td>
-                <Td className="font-semibold">{totals.billedTenants}</Td>
-                <Td className="whitespace-nowrap font-semibold">{formatBDT(totals.expectedPaisa)}</Td>
-                <Td className="whitespace-nowrap font-semibold text-emerald-700">{formatBDT(totals.collectedPaisa)}</Td>
-                <Td className="whitespace-nowrap font-semibold text-amber-700">{formatBDT(totals.outstandingPaisa)}</Td>
+                <Td className="font-semibold text-navy-900">{t(locale, "ld.reports.allProperties")}</Td>
+                <Td className="font-semibold">{toLocaleDigits(totals.billedTenants, locale)}</Td>
+                <Td className="whitespace-nowrap font-semibold">{formatBDTFor(totals.expectedPaisa, locale)}</Td>
+                <Td className="whitespace-nowrap font-semibold text-emerald-700">{formatBDTFor(totals.collectedPaisa, locale)}</Td>
+                <Td className="whitespace-nowrap font-semibold text-amber-700">{formatBDTFor(totals.outstandingPaisa, locale)}</Td>
                 <Td className="whitespace-nowrap font-semibold text-violet-700">
-                  {totals.pendingPaisa ? formatBDT(totals.pendingPaisa) : "—"}
+                  {totals.pendingPaisa ? formatBDTFor(totals.pendingPaisa, locale) : "—"}
                 </Td>
-                <Td className="whitespace-nowrap font-semibold">{formatBDT(totals.utilityPaisa)}</Td>
-                <Td className="text-right font-semibold">{collectionRate}%</Td>
+                <Td className="whitespace-nowrap font-semibold">{formatBDTFor(totals.utilityPaisa, locale)}</Td>
+                <Td className="text-right font-semibold">{toLocaleDigits(collectionRate, locale)}%</Td>
               </tr>
             </tfoot>
           </TableWrap>
@@ -191,28 +192,28 @@ export default async function ReportsPage({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Collections by method</CardTitle>
-              <p className="mt-0.5 text-sm text-navy-500">Approved payments for {monthLabel(month)}</p>
+              <CardTitle>{t(locale, "ld.reports.byMethod")}</CardTitle>
+              <p className="mt-0.5 text-sm text-navy-500">{t(locale, "ld.reports.byMethodDesc", { month: monthLabelFor(month, locale) })}</p>
             </div>
             <TrendingUp className="h-4 w-4 text-navy-400" />
           </CardHeader>
           <TableWrap>
             <thead>
               <tr>
-                <Th>Method</Th>
-                <Th>Payments</Th>
-                <Th className="text-right">Amount</Th>
+                <Th>{t(locale, "ld.method")}</Th>
+                <Th>{t(locale, "ld.reports.payments")}</Th>
+                <Th className="text-right">{t(locale, "ld.amount")}</Th>
               </tr>
             </thead>
             <tbody>
               {methods.length === 0 ? (
-                <EmptyRow colSpan={3}>No approved payments yet this month.</EmptyRow>
+                <EmptyRow colSpan={3}>{t(locale, "ld.reports.noPayments")}</EmptyRow>
               ) : (
                 methods.map((m) => (
                   <tr key={m.method}>
-                    <Td className="font-medium text-navy-900">{METHOD_LABELS[m.method] ?? m.method}</Td>
-                    <Td>{m.count}</Td>
-                    <Td className="text-right font-medium text-emerald-700">{formatBDT(m.amountPaisa)}</Td>
+                    <Td className="font-medium text-navy-900">{methodLabel(locale, m.method)}</Td>
+                    <Td>{toLocaleDigits(m.count, locale)}</Td>
+                    <Td className="text-right font-medium text-emerald-700">{formatBDTFor(m.amountPaisa, locale)}</Td>
                   </tr>
                 ))
               )}
@@ -223,26 +224,19 @@ export default async function ReportsPage({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>CSV export</CardTitle>
-              <p className="mt-0.5 text-sm text-navy-500">
-                One file with a property summary, every non-draft bill, and each approved payment.
-              </p>
+              <CardTitle>{t(locale, "ld.reports.csv")}</CardTitle>
+              <p className="mt-0.5 text-sm text-navy-500">{t(locale, "ld.reports.csvDesc")}</p>
             </div>
             <Download className="h-4 w-4 text-navy-400" />
           </CardHeader>
           <div className="space-y-3 px-5 py-4 text-sm text-navy-600">
-            <p>
-              The payment section includes the payment ID, receipt no., bill ID, tenant, property, room, amount,
-              method, TrxID, paid date, approved date and approver, followed by reconciliation totals. Amounts are in
-              BDT, the file includes a UTF-8 BOM so Excel opens Bangla text correctly, and it respects the current
-              month and property filter.
-            </p>
+            <p>{t(locale, "ld.reports.csvBody")}</p>
             <Link
               href={`/api/reports/export?${exportQuery.toString()}`}
               className={buttonClasses({ variant: "outline", size: "sm" })}
               prefetch={false}
             >
-              <Download className="h-4 w-4" /> Download {monthLabel(month)} report
+              <Download className="h-4 w-4" /> {t(locale, "ld.reports.download", { month: monthLabelFor(month, locale) })}
             </Link>
           </div>
         </Card>

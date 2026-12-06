@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Label, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/layout";
+import { useLocale } from "@/components/i18n/locale-context";
+import { t } from "@/lib/i18n";
 
 export function PaymentReviewActions({ submissionId }: { submissionId: string }) {
+  const locale = useLocale();
   const router = useRouter();
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -39,26 +42,26 @@ export function PaymentReviewActions({ submissionId }: { submissionId: string })
     <>
       <div className="flex items-center gap-1">
         <Button size="sm" variant="success" onClick={() => setApproveOpen(true)}>
-          <Check className="h-3.5 w-3.5" /> Approve
+          <Check className="h-3.5 w-3.5" /> {t(locale, "ld.review.approve")}
         </Button>
         <Button size="sm" variant="outline" className="text-red-600 hover:bg-red-50" onClick={() => setRejectOpen(true)}>
-          <X className="h-3.5 w-3.5" /> Reject
+          <X className="h-3.5 w-3.5" /> {t(locale, "ld.review.reject")}
         </Button>
       </div>
 
       <Modal
         open={approveOpen}
         onClose={() => setApproveOpen(false)}
-        title="Approve this payment?"
-        description="This creates an immutable payment ledger entry and updates the bill balance. Only approve after checking the transaction in bKash/Nagad."
+        title={t(locale, "ld.review.approveTitle")}
+        description={t(locale, "ld.review.approveDesc")}
       >
         {error ? <Alert variant="error">{error}</Alert> : null}
         <div className="mt-3 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setApproveOpen(false)}>
-            Cancel
+            {t(locale, "ld.cancel")}
           </Button>
           <Button variant="success" loading={loading} onClick={() => review("approve")}>
-            Yes, approve payment
+            {t(locale, "ld.review.yesApprove")}
           </Button>
         </div>
       </Modal>
@@ -66,26 +69,26 @@ export function PaymentReviewActions({ submissionId }: { submissionId: string })
       <Modal
         open={rejectOpen}
         onClose={() => setRejectOpen(false)}
-        title="Reject payment submission"
-        description="The tenant will be notified with your reason and can submit again."
+        title={t(locale, "ld.review.rejectTitle")}
+        description={t(locale, "ld.review.rejectDesc")}
       >
         <div className="space-y-3">
           {error ? <Alert variant="error">{error}</Alert> : null}
           <div>
-            <Label htmlFor="reject-reason">Reason for rejection</Label>
+            <Label htmlFor="reject-reason">{t(locale, "ld.review.reason")}</Label>
             <Textarea
               id="reject-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="TrxID not found in bKash statement, wrong amount, duplicate entry…"
+              placeholder={t(locale, "ld.review.reasonPlaceholder")}
             />
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRejectOpen(false)}>
-              Cancel
+              {t(locale, "ld.cancel")}
             </Button>
             <Button variant="danger" loading={loading} disabled={!reason.trim()} onClick={() => review("reject")}>
-              Reject submission
+              {t(locale, "ld.review.rejectSubmit")}
             </Button>
           </div>
         </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
 import { apiFetch, setClientLocale } from "@/lib/client-api";
-import { LOCALE_COOKIE, localeLabel, type Locale } from "@/lib/i18n";
+import { LOCALE_COOKIE, localeLabel, t, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: Array<{ value: Locale; short: string }> = [
@@ -94,7 +94,7 @@ export function LocaleSwitcher({
                   {localeLabel(option.value)}
                 </span>
                 <span className="mt-0.5 block text-xs leading-snug text-navy-500 dark:text-navy-300">
-                  {option.value === "bn" ? "বাংলায় টেন্যান্ট পোর্টাল দেখুন" : "Use the tenant portal in English"}
+                  {option.value === "bn" ? t(locale, "settings.langOptionBn") : t(locale, "settings.langOptionEn")}
                 </span>
               </span>
             </button>
