@@ -38,8 +38,6 @@ import { LandlordFilters } from "@/components/filters/landlord-filters";
 import { CollectionChart } from "@/components/charts/collection-chart";
 import { StatusChart } from "@/components/charts/status-chart";
 
-export const metadata: Metadata = { title: "Overview" };
-
 const ACTIVITY_LABELS: Record<string, string> = {
   "landlord.registered": "Landlord account created",
   "property.created": "Property created",
