@@ -193,7 +193,7 @@ Copy `.env.example` to `.env.local` for local development. All values are option
 
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
-| `APP_URL` | Production | `http://localhost:3000` | Public base URL used in invite links and emails |
+| `APP_URL` | Production |  | Public base URL used in invite links and emails |
 | `SESSION_SECRET` | Production | — | Keys session/invite/reset token hashes; use `openssl rand -hex 32`. Rotating it signs everyone out and invalidates pending invites/resets. |
 | `DATABASE_PATH` | No | `./data/rentease.db` | SQLite file path |
 | `UPLOAD_DIR` | No | `./data/uploads` | Payment screenshot storage |
@@ -355,7 +355,7 @@ Both require the `CRON_SECRET`:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" \
-  http://localhost:3000/api/cron/reminders
+  http:///api/cron/reminders
 ```
 
 The `x-cron-secret` header is also accepted. If `CRON_SECRET` is unset, the endpoints return **503** instead of silently running.
